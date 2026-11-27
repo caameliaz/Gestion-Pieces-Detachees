@@ -1,0 +1,18 @@
+# Fichiers générés par la compilation
+*.o
+tp2
+creer_fich
+Fich
+
+# Énoncé du prof (on ne le met pas dans le repo)
+TP2_2627.pdf
+*.pdf
+
+# Éditeurs / système
+.vscode/
+*.swp
+.DS_Store
+
+# Fichiers de test / sortie
+test_*.c
+sortie.txt
