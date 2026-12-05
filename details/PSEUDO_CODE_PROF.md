@@ -125,7 +125,7 @@ Fin.
 Le prof a aussi un slide plus ancien, **sans synchronisation** : il teste `Si non vide(Tv)` à la place de `P(mutex); Si (cpt<>0) ...`.
 **Il ne faut pas l'utiliser** : c'est la version avec `cpt` ci-dessus qui est la bonne. Dans l'ancien slide, le fournisseur est créé
 avec `Fournisseur(num_v_atteint)` ; dans la version finale, avec `Fournisseur(mess.type_v)`. C'est **le même numéro** : `Verifier_vehicule()` est appelé juste après `Enregistrer_cmd(mess)`, donc seule la ligne de la
-matrice modifiée par cette commande peut être devenue pleine, et c'est celle de `mess.type_v`. Écrire l'un ou l'autre donne le même résultat ;
+matrice `Tverif` modifiée par cette commande peut être devenue pleine, et c'est celle de `mess.type_v`. Écrire l'un ou l'autre donne le même résultat ;
 on suit le slide de la version finale (`mess.type_v`).
 
 ---
@@ -141,8 +141,15 @@ Le slide donne un exemple avec N=20, Nv=4, Np=5 et le contenu de `Fich` :
 (15,2,4) (16,3,1) (17,3,2) (18,3,3) (19,3,4)
 ```
 
-Une **matrice Nv × Np** de 0 et de 1 : ligne = type de véhicule, colonne = numéro de pièce.
-Quand une commande `(num_client, type_v, num_piece)` arrive, on met 1 à la case `[type_v][num_piece]`.
+Le slide définit **deux structures** :
+
+- **`Tcmd`** : une **table de listes**, une liste par type de véhicule (`Tcmd[0]` … `Tcmd[Nv-1]`). Chaque maillon contient
+  `num_client | num_piece | svt`. On y range les **commandes non satisfaites, dans l'ordre d'arrivée**.
+- **`Tverif`** : un **tableau [0..Nv-1, 0..Np-1] d'entiers**. `Tverif[v][p]` = **nombre d'instances** de la pièce `p` du véhicule `v`
+  commandées et pas encore couvertes par une commande de véhicule. C'est un **compteur**, pas un 0/1.
+
+Quand une commande `(num_client, type_v, num_piece)` arrive (`Enregistrer_cmd`) : on ajoute un maillon **à la fin** de `Tcmd[type_v]`
+et on fait **+1** dans `Tverif[type_v][num_piece]`.
 
 Exemple du slide, après les commandes 0 à 5 :
 
@@ -155,7 +162,7 @@ Exemple du slide, après les commandes 0 à 5 :
 ```
 
 La commande 6 `(6,0,4)` arrive : la ligne 0 devient `1 1 1 1 1`, donc **complète** → on « lance la commande du véhicule 0 »
-et **la ligne 0 est remise à zéro** :
+et on fait **-1 sur toute la ligne 0** (`Verifier_vehicule`). Ici toutes les cases valaient 1, donc elles passent à 0 :
 
 ```
       0 1 2 3 4
@@ -165,9 +172,18 @@ et **la ligne 0 est remise à zéro** :
   3   0 0 0 0 0
 ```
 
-En plus de la matrice, le Magasinier garde les commandes de chaque type **dans l'ordre d'arrivée** (client + pièce),
-pour pouvoir ensuite servir les requêtes dans cet ordre. Le prof ne détaille pas cette structure : c'est notre choix, tant que
-l'ordre d'arrivée est respecté.
+**Pourquoi -1 et pas remise à 0 ?** (vidéo, ~1:26) Si on laissait les 1, à la vérification suivante on recommanderait un véhicule déjà
+commandé. Si on remettait à 0, on perdrait les pièces demandées en plus : une case à 3 doit passer à 2, pas à 0.
+
+`Verifier_vehicule` rend le numéro de la ligne complète, ou **-1** s'il n'y en a pas (pas 0 : 0 est un vrai numéro de véhicule).
+
+### `Satisfaire_requetes(type_v)` (vidéo, ~1:28 à 1:31)
+
+Un véhicule donne **une pièce de chaque** (Np pièces). On prend un tableau `tab[Np]` **initialisé à 1**, puis on parcourt la liste
+`Tcmd[type_v]` depuis le début :
+
+- `tab[num_piece] = 1` : on met 0, on envoie la pièce au client dans le tube, et on **retire le maillon** de la liste ;
+- `tab[num_piece] = 0` : la pièce a déjà été donnée à un client arrivé avant. On **laisse le maillon**, il attendra le prochain véhicule.
 
 ---
 
@@ -178,4 +194,5 @@ l'ordre d'arrivée est respecté.
 - Le client **n'enregistre rien localement** : il affiche seulement « satisfait ».
 - Côté Client : à l'envoi d'une commande, `nb_cmd := nb_cmd + 1` (le slide du Client ne l'affiche pas, le prof le dit).
 - À la fin de `Fich`, le Client envoie une commande avec `type_v = -1` pour dire « j'ai fini d'envoyer ».
+- Après `Créer(Fournisseur(...))`, le slide écrit `num_v_atteint := 0` : le prof corrige à l'oral (vidéo, ~57:10) → **-1**.
 - `Agenerer()` rend 0 ou 1 au hasard.

@@ -3,7 +3,7 @@
 > 💡 **Pour lire ce fichier mis en forme (et pas en code source) dans VS Code : `Ctrl + Shift + V`**
 > (ou l'icône de prévisualisation en haut à droite de l'onglet). Sur GitHub, il s'affiche déjà bien.
 
-À lire avant : [README.md](README.md), [EXPLICATION.md](EXPLICATION.md), [PSEUDO_CODE_PROF.md](PSEUDO_CODE_PROF.md).
+À lire avant : [README.md](../README.md), [EXPLICATION.md](EXPLICATION.md), [PSEUDO_CODE_PROF.md](PSEUDO_CODE_PROF.md).
 Règle : on suit le prof (pseudo-code, noms de fonctions et de variables des slides).
 
 Légende : 🟢 peut démarrer tout de suite · 🔴 doit attendre (la dépendance est indiquée) · ✅ fait
@@ -211,18 +211,18 @@ Seuls les tests « en vrai » demandent que 1A soit finie.
 > Ces fonctions n'utilisent **aucune** ressource IPC sauf `Satisfaire_requetes` (tube) et `Creer_Fournisseur` (fork) : elles se testent seules.
 
 **Structures locales (déjà déclarées, à vous de les utiliser)**
-- `matrice[Nv][Np]` : `matrice[v][p] = 1` si la pièce `p` du véhicule `v` a été commandée. Au départ : tout à 0.
-- `liste[Nv][Np]` et `nb_liste[Nv]` : pour chaque type de véhicule, les commandes `(num_client, num_piece)` **dans l'ordre d'arrivée**. C'est notre choix d'implémentation : le prof exige seulement l'ordre d'arrivée.
+- `Tverif[Nv][Np]` (entiers) : `Tverif[v][p]` = **nombre d'instances** de la pièce `p` du véhicule `v` commandées et pas encore couvertes par une commande de véhicule. Au départ : tout à 0.
+- `Tcmd[Nv]` : **table de listes chaînées** (slide du prof), une par type de véhicule. Maillon = `num_client | num_piece | svt`. Les commandes non satisfaites, **dans l'ordre d'arrivée**.
 
 **`void Enregistrer_cmd(commande_t mess)`**
 - *Dans le magasin :* le magasinier note la commande dans son carnet.
-- Fait : `matrice[mess.type_v][mess.num_piece] = 1` ; puis il range `mess` à la suite de `liste[mess.type_v]` (à l'indice `nb_liste[mess.type_v]`, puis `nb_liste[mess.type_v]++`).
+- Fait : ajoute un maillon `(num_client, num_piece)` **à la fin** de `Tcmd[mess.type_v]` ; puis `Tverif[mess.type_v][mess.num_piece]++`.
 - Appelée par : `Magasinier`. Appelle : rien.
 
 **`int Verifier_vehicule(void)`**
 - *Dans le magasin :* « un véhicule entier est-il maintenant commandé ? »
 - Rend : le **numéro du véhicule complet**, ou **-1** s'il n'y en a pas.
-- Fait : parcourt les lignes de `matrice`. Si une ligne est **entièrement à 1** : la remet à 0 (« lancer commande du véhicule 0 » : slide des structures locales) et retourne son numéro. Sinon retourne -1.
+- Fait : parcourt les lignes de `Tverif`. Si une ligne n'a **aucun 0** : fait **-1 sur toute la ligne** (pas remise à 0, vidéo ~1:26) et retourne son numéro. Sinon retourne -1.
 - Appelée par : `Magasinier`, juste après `Enregistrer_cmd`.
 
 **`void Creer_Fournisseur(int i)`** (le « Créer(Fournisseur(...)) » du prof)
@@ -233,8 +233,8 @@ Seuls les tests « en vrai » demandent que 1A soit finie.
 
 **`void Satisfaire_requetes(int type_v)`**
 - Prend : le type de véhicule qui vient d'être livré.
-- *Dans le magasin :* le magasinier démonte le véhicule et envoie chacune des 5 pièces à son client, **dans l'ordre où les clients ont commandé**.
-- Fait : pour `k` de 0 à `Np-1` : prépare `(liste[type_v][k].num_client, type_v, liste[type_v][k].num_piece)` et appelle `envoyer_tube(...)` ; `printf` des pièces envoyées. Puis `nb_liste[type_v] = 0` (la liste est vidée).
+- *Dans le magasin :* le magasinier démonte le véhicule (une pièce de chaque) et donne chaque pièce au premier client qui l'a demandée, **dans l'ordre d'arrivée**.
+- Fait : `tab[Np]` initialisé à 1 ; parcourt `Tcmd[type_v]` : si `tab[num_piece] == 1` → le met à 0, `envoyer_tube(...)`, `printf`, et retire le maillon ; sinon le maillon reste (il attendra le prochain véhicule).
 - Appelée par : `Magasinier` (boucle). Appelle : `envoyer_tube` (tâche 1A).
 
 - **Test sans IPC :** un petit `main` de test qui appelle `Enregistrer_cmd` avec les 20 commandes de `Fich` écrites en dur, dans l'ordre, et affiche ce que rend `Verifier_vehicule` après chacune. Attendu : **-1** sauf après la commande du client **6** (→ 0), **11** (→ 1), **15** (→ 2), **19** (→ 3).
@@ -303,7 +303,7 @@ Seuls les tests « en vrai » demandent que 1A soit finie.
   (noms de fonctions, ordre des étapes, `printf` réellement affichés)
 - [ ] Ajouter dans [EXPLICATION.md](EXPLICATION.md) **un exemple de sortie réelle** du programme (copier-coller d'une exécution) et l'expliquer ligne par ligne
 - [ ] Vérifier que [PSEUDO_CODE_PROF.md](PSEUDO_CODE_PROF.md) et `tp2.c` disent exactement la même chose
-- [ ] Mettre à jour le [README.md](README.md) : commandes de compilation et de lancement testées une dernière fois sur une machine propre
+- [ ] Mettre à jour le [README.md](../README.md) : commandes de compilation et de lancement testées une dernière fois sur une machine propre
 - [ ] Faire relire les docs par quelqu'un qui n'a pas codé la partie : s'il ne comprend pas, on réécrit
 - [ ] Chaque membre sait expliquer **tout** le projet à l'oral (pas seulement sa partie) : s'entraîner avec le schéma et le « film » de l'exécution
 - [ ] Si le prof demande un compte rendu : le tirer de [EXPLICATION.md](EXPLICATION.md) (image du magasin, schéma, film, sémaphores)

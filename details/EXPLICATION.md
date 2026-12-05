@@ -78,10 +78,10 @@ Toute la plomberie Unix est ici. **Personne d'autre n'appelle `semget`, `msgget`
 - `Fournisseur(i)` : livre le véhicule numéro `i`
 
 **Section 5 — Magasinier (tache 1D et 2A du TODO)**
-- `Enregistrer_cmd(mess)` : note la commande dans la matrice et dans la liste du type de véhicule
-- `Verifier_vehicule()` : cherche une ligne de la matrice entièrement à 1
+- `Enregistrer_cmd(mess)` : ajoute la commande à la fin de la liste `Tcmd[type_v]` et fait +1 dans `Tverif[type_v][num_piece]`
+- `Verifier_vehicule()` : cherche une ligne de `Tverif` sans aucun 0 ; si oui, fait -1 sur toute la ligne et rend son numéro, sinon -1
 - `Creer_Fournisseur(i)` : `fork()` d'un fournisseur
-- `Satisfaire_requetes(type_v)` : envoie les 5 pièces dans le tube
+- `Satisfaire_requetes(type_v)` : `tab[Np]` à 1, parcourt `Tcmd[type_v]` ; pièce encore dispo → envoi dans le tube et maillon retiré, sinon le maillon reste
 - `Magasinier()` : la boucle principale
 
 **`main`** (à la fin du fichier) : crée toutes les ressources, `fork` le Client puis le Magasinier, `wait` deux fois, détruit tout.
@@ -104,8 +104,8 @@ Toute la plomberie Unix est ici. **Personne d'autre n'appelle `semget`, `msgget`
    - **face** : il n'envoie rien ce tour-ci.
    Dans les deux cas, il **regarde dans le tube** si une pièce est revenue, sans attendre.
 5. **Le Magasinier** regarde `Qcmd` **sans attendre**. S'il y a une commande :
-   - il la note (`Enregistrer_cmd`) : « pièce 3 du véhicule 0 : commandée » ;
-   - il vérifie si **les 5 pièces d'un même véhicule** sont commandées (`Verifier_vehicule`).
+   - il la note (`Enregistrer_cmd`) : il ajoute la commande à la liste `Tcmd` du véhicule et compte +1 pour cette pièce dans `Tverif` ;
+   - il vérifie si **les 5 pièces d'un même véhicule** sont commandées (`Verifier_vehicule`) : si oui, -1 sur toute la ligne de `Tverif`.
 6. **Un véhicule est complet** (par exemple le 0, quand arrive la commande du client 6). Le Magasinier crée un **Fournisseur** pour ce
    véhicule (`Creer_Fournisseur`) et **ne l'attend pas** : il continue à lire les commandes.
 7. **Le Fournisseur** fait quelques tentatives (au hasard), puis :
@@ -115,7 +115,7 @@ Toute la plomberie Unix est ici. **Personne d'autre n'appelle `semget`, `msgget`
    - `exit(0)` : mission accomplie.
 8. **Le Magasinier**, à chaque tour, regarde `cpt` : « y a-t-il un véhicule dans le tampon ? »
    - **non** : il retourne lire `Qcmd` ;
-   - **oui** : il lit `Tv[t]`, avance `t`, fait `cpt--` puis `V(nvide)` (la case est libre), puis **renvoie les 5 pièces dans le tube**, dans l'ordre d'arrivée des commandes (`Satisfaire_requetes`).
+   - **oui** : il lit `Tv[t]`, avance `t`, fait `cpt--` puis `V(nvide)` (la case est libre), puis **démonte le véhicule** (`Satisfaire_requetes`) : il parcourt la liste `Tcmd` dans l'ordre d'arrivée et donne chaque pièce au premier client qui l'a demandée (envoi dans le tube, maillon retiré). Un client qui demande une pièce déjà donnée reste dans la liste pour le prochain véhicule.
 9. **Le Client** lit les pièces dans le tube et affiche « client X satisfait ».
 
 > Pourquoi `cpt` ? Le Magasinier ne doit **jamais rester bloqué à attendre une livraison** : il doit continuer à recevoir les commandes en même temps.

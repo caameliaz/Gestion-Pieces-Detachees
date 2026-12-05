@@ -11,9 +11,9 @@ qui communiquent par file de messages, tube et mémoire partagée, synchronisés
 
 - `tp2.c` : tout le programme
 - `creer_fich.c` : génère le fichier `Fich` (les 20 commandes)
-- [EXPLICATION.md](EXPLICATION.md) : le projet expliqué, et toutes les commandes pour compiler, lancer et tester
-- [PSEUDO_CODE_PROF.md](PSEUDO_CODE_PROF.md) : les slides du prof, transcrits
-- [TODO.md](TODO.md) : les tâches, par phases
+- [EXPLICATION.md](details/EXPLICATION.md) : le projet expliqué, et toutes les commandes pour compiler, lancer et tester
+- [PSEUDO_CODE_PROF.md](details/PSEUDO_CODE_PROF.md) : les slides du prof, transcrits
+- [TODO.md](details/TODO.md) : les tâches, par phases
 
 ## Compiler et lancer
 
